@@ -1,0 +1,11 @@
+sector,closed_deals,win_rate_pct,revenue_won
+retail,1267,63.1,1867528.0
+technology,1058,63.4,1515487.0
+medical,950,62.3,1359595.0
+software,704,63.9,1077934.0
+finance,613,61.2,950908.0
+marketing,623,64.8,922321.0
+entertainment,402,64.7,689007.0
+telecommunications,456,62.5,653574.0
+services,352,63.4,533006.0
+employment,286,62.6,436174.0

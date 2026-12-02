@@ -1,0 +1,10 @@
+check_name,value
+Opportunities,8800
+Product names not in product table (raw),1480
+Product names not in product table (after cleaning),0
+Misspelled sector rows fixed (technolgy),12
+Deals with no account,1425
+  of which still open,1425
+Prospecting deals with no engage date,500
+Closed deals missing close value,0
+Agents on the team with zero deals,5

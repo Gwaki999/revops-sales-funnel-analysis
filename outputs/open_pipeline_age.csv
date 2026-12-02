@@ -1,0 +1,7 @@
+age_bucket,open_deals,value_at_list_price
+0) Prospecting (not engaged),500,1073986.0
+1) 0-30 days,18,32445.0
+2) 31-60 days,39,80450.0
+3) 61-90 days,53,114756.0
+4) 91-138 days,188,465914.0
+5) Older than any closed deal (138+ days),1291,3198664.0

@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RevOps Sales Funnel Dashboard — MavenTech CRM</title>
+<meta name="description" content="Interactive RevOps dashboard: revenue, win rate, deal velocity, product mix and pipeline health from 8,800 B2B CRM opportunities.">
+<style>
+  .viz-root{
+    color-scheme:light;
+    --page:#f6f6f4; --surface-1:#ffffff; --border:#e6e6e3; --grid:#ececea;
+    --text-primary:#191919; --text-secondary:#666666; --text-tertiary:#8a8a8a;
+    --series-1:#257de0; --series-1-soft:#cce3fd;
+    --warning:#d97706; --warning-soft:#fde7c7;
+    --accent-ink:#1757ac;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:where(:not([data-theme="light"])) .viz-root{
+      color-scheme:dark;
+      --page:#111111; --surface-1:#191919; --border:#2c2c2c; --grid:#262626;
+      --text-primary:#efefef; --text-secondary:#9c9c9c; --text-tertiary:#7a7a7a;
+      --series-1:#338ced; --series-1-soft:#1b3557;
+      --warning:#f59e0b; --warning-soft:#3a2a0d;
+      --accent-ink:#84b9f3;
+    }
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+  .viz-root{background:var(--page);color:var(--text-primary);min-height:100vh;padding:32px 24px 60px}
+  .wrap{max-width:1180px;margin:0 auto}
+  header{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:22px}
+  h1{font-size:26px;letter-spacing:-.01em}
+  .sub{color:var(--text-secondary);font-size:14px;margin-top:6px;max-width:68ch;line-height:1.5}
+  .meta{font-size:12px;color:var(--text-tertiary);text-align:right;line-height:1.6}
+  .meta a{color:var(--accent-ink)}
+
+  .filters{display:flex;gap:18px;align-items:center;flex-wrap:wrap;background:var(--surface-1);border:1px solid var(--border);
+    border-radius:12px;padding:12px 16px;margin-bottom:18px;position:sticky;top:8px;z-index:5}
+  .filters label{font-size:12px;color:var(--text-secondary);margin-right:6px}
+  .seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+  .seg button{background:none;border:0;padding:7px 14px;font:inherit;font-size:13px;color:var(--text-secondary);cursor:pointer;border-right:1px solid var(--border)}
+  .seg button:last-child{border-right:0}
+  .seg button[aria-pressed="true"]{background:var(--series-1-soft);color:var(--text-primary);font-weight:600}
+  select{font:inherit;font-size:13px;padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface-1);color:var(--text-primary)}
+  .reset{margin-left:auto;font-size:13px;background:none;border:0;color:var(--accent-ink);cursor:pointer}
+
+  .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:18px}
+  .kpi{background:var(--surface-1);border:1px solid var(--border);border-radius:12px;padding:14px 16px}
+  .kpi .l{font-size:12px;color:var(--text-secondary)}
+  .kpi .v{font-size:26px;font-weight:650;margin-top:6px;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+  .kpi .n{font-size:12px;color:var(--text-tertiary);margin-top:4px}
+  .kpi.warn{border-color:var(--warning)}
+  .kpi.warn .v::before{content:"⚠ ";font-size:18px;color:var(--warning)}
+
+  .findings{background:var(--surface-1);border:1px solid var(--border);border-radius:12px;padding:18px 20px;margin-bottom:18px}
+  .findings h2{font-size:15px;margin-bottom:10px}
+  .findings ol{padding-left:20px;display:grid;gap:7px;font-size:14px;line-height:1.5;color:var(--text-primary)}
+  .findings b{font-weight:600}
+
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .card{background:var(--surface-1);border:1px solid var(--border);border-radius:12px;padding:16px 18px;min-width:0}
+  .card.wide{grid-column:1/-1}
+  .card h3{font-size:15px}
+  .card .q{font-size:13px;color:var(--text-secondary);margin:4px 0 10px;line-height:1.45}
+  .chart{width:100%;position:relative}
+  .chart svg{display:block;width:100%;height:auto;overflow:visible}
+  .note{font-size:12px;color:var(--text-tertiary);margin-top:8px;line-height:1.45}
+  .legend{display:flex;gap:14px;font-size:12px;color:var(--text-secondary);margin-bottom:6px}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+
+  .tip{position:fixed;pointer-events:none;background:var(--surface-1);color:var(--text-primary);border:1px solid var(--border);
+    box-shadow:0 6px 20px rgba(0,0,0,.14);border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.5;opacity:0;transition:opacity .08s;z-index:20;max-width:240px}
+  .tip b{font-weight:600}
+
+  table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+  th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--grid)}
+  th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+  th{font-size:12px;color:var(--text-secondary);font-weight:600;cursor:pointer;user-select:none;white-space:nowrap}
+  th[aria-sort="descending"]::after{content:" ↓"} th[aria-sort="ascending"]::after{content:" ↑"}
+  .tablewrap{max-height:420px;overflow:auto}
+  footer{margin-top:26px;font-size:12px;color:var(--text-tertiary);line-height:1.6}
+  footer a{color:var(--accent-ink)}
+  @media (max-width:980px){.kpis{grid-template-columns:repeat(3,1fr)}.grid{grid-template-columns:1fr}}
+  @media (max-width:560px){.kpis{grid-template-columns:repeat(2,1fr)}.viz-root{padding:20px 12px}}
+</style>
+</head>
+<body>
+<div class="viz-root">
+<div class="wrap">
+
+<header>
+  <div>
+    <h1>RevOps Sales Funnel Dashboard</h1>
+    <p class="sub">8,800 B2B opportunities from MavenTech's CRM (Oct 2016 – Dec 2017). Where revenue comes from, how fast deals move, and how much of the open pipeline is real.</p>
+  </div>
+  <div class="meta">Data as of 31 Dec 2017<br>Source: <a href="https://mavenanalytics.io/data-playground/crm-sales-opportunities" target="_blank" rel="noopener">Maven Analytics</a> (fictitious company)<br>Analysis &amp; dashboard: Gwakisa Ponesya Kaminyoge</div>
+</header>
+
+<div class="filters" role="group" aria-label="Filters">
+  <div><label>Region</label>
+    <span class="seg" id="regionSeg">
+      <button aria-pressed="true" data-v="All">All</button><button aria-pressed="false" data-v="Central">Central</button><button aria-pressed="false" data-v="East">East</button><button aria-pressed="false" data-v="West">West</button>
+    </span>
+  </div>
+  <div><label for="productSel">Product</label><select id="productSel"><option value="All">All products</option></select></div>
+  <button class="reset" id="reset" type="button">Reset filters</button>
+</div>
+
+<section class="kpis" id="kpis" aria-label="Key metrics"></section>
+
+<section class="findings">
+  <h2>What the data says (all regions, all products)</h2>
+  <ol>
+    <li><b>The forecast is inflated.</b> 1,291 of 1,589 "Engaging" deals (81%) have been open longer than any deal that has ever closed (138 days). They carry about $3.2M at list price that is very unlikely to land.</li>
+    <li><b>Deal flow fell 58% in Q4.</b> 1,165 deals entered the funnel in Q4 2017, down from 2,770 in Q3. With a 52-day average cycle, that gap hits Q1 2018 revenue.</li>
+    <li><b>Win rate is not the lever; volume and mix are.</b> Every region, manager and sector wins 61–65% of deals. The top agent earns 2.4× the #2 agent at the same 63% win rate, through more deals and bigger products.</li>
+    <li><b>Most losses happen in the first two weeks.</b> Deals closed within 14 days win 55%; deals that survive past day 14 win 66–76%. Early qualification is where time is saved.</li>
+    <li><b>Revenue is back-loaded.</b> 37% of revenue closes in the last month of a quarter versus 22% in the first.</li>
+  </ol>
+</section>
+
+<section class="grid">
+  <div class="card wide">
+    <h3>Revenue won by month</h3>
+    <p class="q">Revenue spikes in the last month of each quarter (Mar, Jun, Sep, Dec).</p>
+    <div class="chart" id="cMonth"></div>
+  </div>
+
+  <div class="card">
+    <h3>Win rate by days in pipeline</h3>
+    <p class="q">Deals that survive the first two weeks are far more likely to close.</p>
+    <div class="chart" id="cVelocity"></div>
+  </div>
+
+  <div class="card">
+    <h3>Revenue by product</h3>
+    <p class="q">Three products bring in most of the revenue. MG Special is 1 in 5 wins but almost no revenue.</p>
+    <div class="chart" id="cProduct"></div>
+  </div>
+
+  <div class="card">
+    <h3>Open pipeline by age</h3>
+    <p class="q">Open deals by days since engagement, as of 31 Dec 2017.</p>
+    <div class="legend"><span><i style="background:var(--series-1)"></i>Within normal cycle</span><span><i style="background:var(--warning)"></i>Older than any closed deal (stale)</span></div>
+    <div class="chart" id="cAge"></div>
+  </div>
+
+  <div class="card">
+    <h3>New deals entering the funnel</h3>
+    <p class="q">Deals engaged per quarter, a leading indicator of next quarter's revenue.</p>
+    <div class="chart" id="cNew"></div>
+    <p class="note">Q4 2016 is a partial quarter (data starts 20 Oct 2016).</p>
+  </div>
+
+  <div class="card wide">
+    <h3>Revenue by sales agent</h3>
+    <p class="q">Revenue varies 9× between agents while win rates stay within a narrow band. Hover for win rate and deal count.</p>
+    <div class="chart" id="cAgent"></div>
+  </div>
+
+  <div class="card wide">
+    <h3>Agent table</h3>
+    <p class="q">Click a column to sort.</p>
+    <div class="tablewrap"><table id="agentTable"></table></div>
+  </div>
+</section>
+
+<footer>
+  Built with SQL (SQLite) and plain HTML/SVG, no external libraries. Charts follow one rule: blue shows normal data, orange flags risk.
+  <a href="https://github.com/Gwaki999/revops-sales-funnel-analysis" id="repoLink">View the SQL and analysis on GitHub</a>.
+</footer>
+
+</div>
+</div>
+<div class="tip" id="tip" role="tooltip"></div>
+
+<script src="data.js"></script>
+<script>
+(function () {
+  const D = window.CRM_DATA;
+  const AS_OF = new Date(D.as_of + "T00:00:00Z");
+  const MAX_CYCLE = 138; // longest engage→close of any closed deal
+  const DAY = 86400000;
+
+  // ---- decode compact rows ------------------------------------------------
+  const deals = D.rows.map(r => {
+    const a = D.agents[r[0]], p = D.products[r[1]];
+    const engage = r[3] ? new Date(r[3] + "T00:00:00Z") : null;
+    const close = r[4] ? new Date(r[4] + "T00:00:00Z") : null;
+    return {
+      agent: a[0], manager: a[1], region: a[2],
+      product: p[0], list: p[2], stage: D.stages[r[2]],
+      engage, close, value: r[5],
+      days: engage && close ? Math.round((close - engage) / DAY) : null
+    };
+  });
+
+  // ---- formatting -------------------------------------------------------
+  const fmtMoney = v => v >= 1e6 ? "$" + (v / 1e6).toFixed(2) + "M" : v >= 1e3 ? "$" + Math.round(v / 1e3) + "K" : "$" + Math.round(v);
+  const fmtInt = v => Math.round(v).toLocaleString("en-US");
+  const fmtUsd = v => "$" + Math.round(v).toLocaleString("en-US");
+  const share = v => v > 0 && v < 1 ? v.toFixed(1) + "%" : Math.round(v) + "%";
+  const pct = v => (isFinite(v) ? v.toFixed(1) : "0.0") + "%";
+  const median = arr => { if (!arr.length) return 0; const s = [...arr].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+  const quarter = d => d.getUTCFullYear() + " Q" + (Math.floor(d.getUTCMonth() / 3) + 1);
+  const monthLabel = d => d.toLocaleString("en-US", { month: "short", timeZone: "UTC" });
+
+  // ---- state & filters --------------------------------------------------
+  const state = { region: "All", product: "All" };
+  const sel = document.getElementById("productSel");
+  D.products.forEach(p => { const o = document.createElement("option"); o.value = o.textContent = p[0]; sel.appendChild(o); });
+  sel.addEventListener("change", () => { state.product = sel.value; render(); });
+  document.querySelectorAll("#regionSeg button").forEach(b => b.addEventListener("click", () => {
+    state.region = b.dataset.v;
+    document.querySelectorAll("#regionSeg button").forEach(x => x.setAttribute("aria-pressed", x === b));
+    render();
+  }));
+  document.getElementById("reset").addEventListener("click", () => {
+    state.region = "All"; state.product = "All"; sel.value = "All";
+    document.querySelectorAll("#regionSeg button").forEach(x => x.setAttribute("aria-pressed", x.dataset.v === "All"));
+    render();
+  });
+  const filtered = () => deals.filter(d => (state.region === "All" || d.region === state.region) && (state.product === "All" || d.product === state.product));
+
+  // ---- tooltip ----------------------------------------------------------
+  const tip = document.getElementById("tip");
+  function showTip(evt, html) {
+    tip.innerHTML = html; tip.style.opacity = 1;
+    const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight;
+    let x = evt.clientX + pad, y = evt.clientY + pad;
+    if (x + w > innerWidth - 8) x = evt.clientX - w - pad;
+    if (y + h > innerHeight - 8) y = evt.clientY - h - pad;
+    tip.style.left = x + "px"; tip.style.top = y + "px";
+  }
+  const hideTip = () => { tip.style.opacity = 0; };
+
+  // ---- SVG helpers ------------------------------------------------------
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (name, attrs, parent) => { const n = document.createElementNS(NS, name); for (const k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.appendChild(n); return n; };
+  const niceMax = v => { if (v <= 0) return 1; const e = Math.pow(10, Math.floor(Math.log10(v))); const f = v / e; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * e; };
+  // Bar with 4px rounded data-end and a square baseline end
+  function barPath(x, y, w, h, horizontal) {
+    const r = Math.min(4, (horizontal ? h : w) / 2, horizontal ? w : h);
+    if (h <= 0 || w <= 0) return "";
+    if (!horizontal) return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
+    return `M${x},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h - r}Q${x + w},${y + h} ${x + w - r},${y + h}H${x}Z`;
+  }
+
+  // Vertical bar chart. items: [{label, value, tip, warn}]
+  function columnChart(id, items, { fmt = fmtInt, max = null, height = 240, valueLabels = true } = {}) {
+    const host = document.getElementById(id); host.innerHTML = "";
+    const W = Math.max(host.clientWidth, 280), H = height, m = { t: 18, r: 8, b: 30, l: 52 };
+    const iw = W - m.l - m.r, ih = H - m.t - m.b;
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": host.closest(".card").querySelector("h3").textContent }, host);
+    const ymax = max ?? niceMax(Math.max(...items.map(d => d.value), 0));
+    for (let i = 0; i <= 4; i++) {
+      const v = ymax * i / 4, y = m.t + ih - ih * i / 4;
+      el("line", { x1: m.l, x2: W - m.r, y1: y, y2: y, stroke: "var(--grid)", "stroke-width": 1 }, svg);
+      const t = el("text", { x: m.l - 8, y: y + 4, "text-anchor": "end", "font-size": 11, fill: "var(--text-tertiary)" }, svg); t.textContent = fmt(v);
+    }
+    const band = iw / items.length, bw = Math.min(56, band - 2 * Math.max(2, band * 0.14));
+    items.forEach((d, i) => {
+      const x = m.l + band * i + (band - bw) / 2, h = ih * (d.value / ymax), y = m.t + ih - h;
+      el("path", { d: barPath(x, y, bw, h, false), fill: d.warn ? "var(--warning)" : "var(--series-1)" }, svg);
+      const lab = el("text", { x: x + bw / 2, y: H - m.b + 18, "text-anchor": "middle", "font-size": 11, fill: "var(--text-secondary)" }, svg); lab.textContent = d.label;
+      if (valueLabels && band >= 46 && d.value > 0) { const vt = el("text", { x: x + bw / 2, y: y - 6, "text-anchor": "middle", "font-size": 11, fill: "var(--text-primary)", "font-weight": 600 }, svg); vt.textContent = d.short ?? fmt(d.value); }
+      const hit = el("rect", { x: m.l + band * i, y: m.t, width: band, height: ih, fill: "transparent" }, svg);
+      hit.addEventListener("mousemove", e => showTip(e, d.tip)); hit.addEventListener("mouseleave", hideTip);
+    });
+    el("line", { x1: m.l, x2: W - m.r, y1: m.t + ih, y2: m.t + ih, stroke: "var(--text-tertiary)", "stroke-width": 1 }, svg);
+  }
+
+  // Horizontal bar chart. items: [{label, value, tip, valueLabel}]
+  function barChart(id, items, { fmt = fmtMoney, rowH = 26, labelW = 130 } = {}) {
+    const host = document.getElementById(id); host.innerHTML = "";
+    const W = Math.max(host.clientWidth, 280), m = { t: 4, r: 70, b: 4, l: labelW };
+    const H = m.t + m.b + rowH * items.length, iw = W - m.l - m.r;
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": host.closest(".card").querySelector("h3").textContent }, host);
+    const xmax = Math.max(...items.map(d => d.value), 1);
+    items.forEach((d, i) => {
+      const y = m.t + rowH * i, bh = Math.min(18, rowH - 6), by = y + (rowH - bh) / 2, w = iw * d.value / xmax;
+      const t = el("text", { x: m.l - 10, y: by + bh / 2 + 4, "text-anchor": "end", "font-size": 12, fill: "var(--text-primary)" }, svg); t.textContent = d.label;
+      el("path", { d: barPath(m.l, by, Math.max(w, 0.5), bh, true), fill: "var(--series-1)" }, svg);
+      const v = el("text", { x: m.l + w + 6, y: by + bh / 2 + 4, "font-size": 12, fill: "var(--text-secondary)" }, svg); v.textContent = d.valueLabel ?? fmt(d.value);
+      const hit = el("rect", { x: 0, y, width: W, height: rowH, fill: "transparent" }, svg);
+      hit.addEventListener("mousemove", e => showTip(e, d.tip)); hit.addEventListener("mouseleave", hideTip);
+    });
+    el("line", { x1: m.l, x2: m.l, y1: m.t, y2: H - m.b, stroke: "var(--text-tertiary)", "stroke-width": 1 }, svg);
+  }
+
+  // ---- render -----------------------------------------------------------
+  let tableSort = { key: "revenue", dir: -1 };
+
+  function render() {
+    hideTip();
+    const F = filtered();
+    const closed = F.filter(d => d.stage === "Won" || d.stage === "Lost");
+    const won = closed.filter(d => d.stage === "Won");
+    const revenue = won.reduce((s, d) => s + d.value, 0);
+    const engaging = F.filter(d => d.stage === "Engaging");
+    const stale = engaging.filter(d => (AS_OF - d.engage) / DAY > MAX_CYCLE);
+
+    // KPIs
+    const kpis = [
+      { l: "Revenue won", v: fmtMoney(revenue), n: fmtInt(won.length) + " deals won" },
+      { l: "Win rate", v: pct(100 * won.length / (closed.length || 1)), n: "of " + fmtInt(closed.length) + " closed deals" },
+      { l: "Average won deal", v: fmtUsd(revenue / (won.length || 1)), n: "close ≈ list price" },
+      { l: "Median days to win", v: fmtInt(median(won.map(d => d.days))), n: "engage → close" },
+      { l: "Open pipeline", v: fmtInt(engaging.length + F.filter(d => d.stage === "Prospecting").length), n: "engaging + prospecting" },
+      { l: "Stale open deals", v: pct(100 * stale.length / (engaging.length || 1)), n: fmtInt(stale.length) + " older than " + MAX_CYCLE + " days", warn: true }
+    ];
+    document.getElementById("kpis").innerHTML = kpis.map(k => `<div class="kpi${k.warn ? " warn" : ""}"><div class="l">${k.l}</div><div class="v">${k.v}</div><div class="n">${k.n}</div></div>`).join("");
+
+    // Monthly revenue
+    const months = [];
+    for (let m = 2; m <= 11; m++) months.push(new Date(Date.UTC(2017, m, 1)));
+    columnChart("cMonth", months.map(mo => {
+      const inM = won.filter(d => d.close.getUTCMonth() === mo.getUTCMonth() && d.close.getUTCFullYear() === 2017);
+      const v = inM.reduce((s, d) => s + d.value, 0);
+      const qEnd = [2, 5, 8, 11].includes(mo.getUTCMonth());
+      return { label: monthLabel(mo), value: v, short: fmtMoney(v), tip: `<b>${monthLabel(mo)} 2017</b>${qEnd ? " · quarter end" : ""}<br>Revenue won: ${fmtMoney(v)}<br>Deals won: ${fmtInt(inM.length)}` };
+    }), { fmt: fmtMoney, height: 250 });
+
+    // Velocity
+    const buckets = [["0–7", 0, 7], ["8–14", 8, 14], ["15–30", 15, 30], ["31–60", 31, 60], ["61–90", 61, 90], ["91–120", 91, 120], ["120+", 121, 9999]];
+    columnChart("cVelocity", buckets.map(([lab, lo, hi]) => {
+      const b = closed.filter(d => d.days >= lo && d.days <= hi), w = b.filter(d => d.stage === "Won").length;
+      const wr = b.length ? 100 * w / b.length : 0;
+      return { label: lab, value: wr, short: b.length ? Math.round(wr) + "%" : "", tip: `<b>${lab} days in pipeline</b><br>Win rate: ${pct(wr)}<br>${fmtInt(w)} won of ${fmtInt(b.length)} closed` };
+    }), { fmt: v => Math.round(v) + "%", max: 100 });
+
+    // Product
+    const prods = D.products.map(p => {
+      const pw = won.filter(d => d.product === p[0]), pc = closed.filter(d => d.product === p[0]);
+      const v = pw.reduce((s, d) => s + d.value, 0);
+      return { label: p[0], value: v, valueLabel: fmtMoney(v) + (revenue ? " · " + share(100 * v / revenue) : ""),
+        tip: `<b>${p[0]}</b> (list ${fmtMoney(p[2])})<br>Revenue: ${fmtMoney(v)} (${pct(revenue ? 100 * v / revenue : 0)} of total)<br>Deals won: ${fmtInt(pw.length)} (${pct(won.length ? 100 * pw.length / won.length : 0)} of wins)<br>Win rate: ${pct(pc.length ? 100 * pw.length / pc.length : 0)}` };
+    }).filter(d => state.product === "All" || d.label === state.product).sort((a, b) => b.value - a.value);
+    barChart("cProduct", prods, { labelW: 112, rowH: 30 });
+
+    // Open pipeline age
+    const ages = [["0–30", 0, 30], ["31–60", 31, 60], ["61–90", 61, 90], ["91–138", 91, 138], ["138+", 139, 99999]];
+    columnChart("cAge", ages.map(([lab, lo, hi]) => {
+      const b = engaging.filter(d => { const a = (AS_OF - d.engage) / DAY; return a >= lo && a <= hi + 0.999; });
+      const listV = b.reduce((s, d) => s + d.list, 0), warn = lo > MAX_CYCLE;
+      return { label: lab + " d", value: b.length, warn, tip: `<b>${lab} days since engaged</b>${warn ? " · <span style='color:var(--warning)'>stale</span>" : ""}<br>Open deals: ${fmtInt(b.length)}<br>Value at list price: ${fmtMoney(listV)}` };
+    }));
+
+    // New pipeline per quarter
+    const qs = ["2016 Q4", "2017 Q1", "2017 Q2", "2017 Q3", "2017 Q4"];
+    columnChart("cNew", qs.map(q => {
+      const n = F.filter(d => d.engage && quarter(d.engage) === q).length;
+      return { label: q.replace("20", "'").replace(" ", " "), value: n, warn: q === "2017 Q4", tip: `<b>${q}</b><br>Deals entering the funnel: ${fmtInt(n)}` };
+    }));
+
+    // Agents
+    const agentNames = [...new Set(F.map(d => d.agent))];
+    const agents = agentNames.map(a => {
+      const c = closed.filter(d => d.agent === a), w = c.filter(d => d.stage === "Won");
+      const r = w.reduce((s, d) => s + d.value, 0), first = F.find(d => d.agent === a);
+      return { name: a, manager: first.manager, region: first.region, closed: c.length, won: w.length,
+        winRate: c.length ? 100 * w.length / c.length : 0, revenue: r, avg: w.length ? r / w.length : 0, share: revenue ? 100 * r / revenue : 0 };
+    }).filter(a => a.closed > 0);
+    barChart("cAgent", [...agents].sort((a, b) => b.revenue - a.revenue).map(a => ({
+      label: a.name, value: a.revenue,
+      tip: `<b>${a.name}</b> · ${a.region}<br>Manager: ${a.manager}<br>Revenue: ${fmtMoney(a.revenue)} (${pct(a.share)})<br>Win rate: ${pct(a.winRate)} · ${fmtInt(a.closed)} closed deals<br>Average won deal: ${fmtUsd(a.avg)}`
+    })), { labelW: 140, rowH: 22 });
+
+    renderTable(agents);
+  }
+
+  function renderTable(agents) {
+    const cols = [["name", "Agent"], ["region", "Region"], ["closed", "Closed deals"], ["won", "Won"], ["winRate", "Win rate"], ["avg", "Avg won deal"], ["revenue", "Revenue"], ["share", "% of revenue"]];
+    const fmtCell = (k, v) => k === "winRate" || k === "share" ? pct(v) : k === "avg" ? fmtUsd(v) : k === "revenue" ? fmtMoney(v) : typeof v === "number" ? fmtInt(v) : v;
+    const sorted = [...agents].sort((a, b) => (a[tableSort.key] > b[tableSort.key] ? 1 : a[tableSort.key] < b[tableSort.key] ? -1 : 0) * tableSort.dir);
+    const t = document.getElementById("agentTable");
+    t.innerHTML = `<thead><tr>${cols.map(([k, l]) => `<th data-k="${k}" aria-sort="${tableSort.key === k ? (tableSort.dir < 0 ? "descending" : "ascending") : "none"}">${l}</th>`).join("")}</tr></thead>` +
+      `<tbody>${sorted.map(a => `<tr>${cols.map(([k]) => `<td>${fmtCell(k, a[k])}</td>`).join("")}</tr>`).join("")}</tbody>`;
+    t.querySelectorAll("th").forEach(th => th.addEventListener("click", () => {
+      const k = th.dataset.k; tableSort = { key: k, dir: tableSort.key === k ? -tableSort.dir : (k === "name" || k === "region" ? 1 : -1) }; renderTable(agents);
+    }));
+  }
+
+  // Point the footer link at this repo when served from GitHub Pages (<user>.github.io/<repo>/)
+  if (location.hostname.endsWith("github.io")) {
+    const user = location.hostname.split(".")[0], repo = location.pathname.split("/").filter(Boolean)[0] || "";
+    document.getElementById("repoLink").href = `https://github.com/${user}/${repo}`;
+  }
+
+  let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(render, 150); });
+  render();
+})();
+</script>
+</body>
+</html>
